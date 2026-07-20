@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Expenses{% endblock %}
+{% block content %}
+
+<div class="section-head">
+  <div>
+    <h1>Expenses</h1>
+    <p class="subtitle">{{ expenses|length }} transactions · ${{ "%.2f"|format(total) }} total</p>
+  </div>
+  <div class="btn-row">
+    <a href="{{ url_for('export_pdf') }}" class="btn btn-ghost">Export PDF</a>
+    <a href="{{ url_for('export_excel') }}" class="btn btn-ghost">Export Excel</a>
+    <a href="{{ url_for('add_expense') }}" class="btn">+ Add Expense</a>
+  </div>
+</div>
+
+<form method="GET" class="filters">
+  <select name="category" onchange="this.form.submit()">
+    <option value="">All Categories</option>
+    {% for c in categories %}
+    <option value="{{ c }}" {{ 'selected' if category_filter == c }}>{{ c }}</option>
+    {% endfor %}
+  </select>
+  <input type="month" name="month" value="{{ month_filter }}" onchange="this.form.submit()">
+  {% if category_filter or month_filter %}
+  <a href="{{ url_for('expenses_list') }}" class="btn btn-ghost">Clear Filters</a>
+  {% endif %}
+</form>
+
+<div class="panel">
+  {% if expenses %}
+  <table>
+    <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th></th></tr></thead>
+    <tbody>
+      {% for e in expenses %}
+      <tr>
+        <td class="mono">{{ e.date.isoformat() }}</td>
+        <td><span class="tag">{{ e.category }}</span></td>
+        <td>{{ e.description or "—" }}</td>
+        <td class="amount">${{ "%.2f"|format(e.amount) }}</td>
+        <td>
+          <div class="btn-row">
+            <a href="{{ url_for('edit_expense', expense_id=e.id) }}" class="btn btn-ghost" style="padding:4px 10px;font-size:0.78rem;">Edit</a>
+            <form method="POST" action="{{ url_for('delete_expense', expense_id=e.id) }}" onsubmit="return confirm('Delete this expense?');">
+              <button class="btn btn-danger" style="padding:4px 10px;font-size:0.78rem;" type="submit">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">No expenses match these filters. <a href="{{ url_for('add_expense') }}">Add one</a>.</div>
+  {% endif %}
+</div>
+{% endblock %}

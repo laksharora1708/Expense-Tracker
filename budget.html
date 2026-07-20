@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Budgets{% endblock %}
+{% block content %}
+
+<h1>Budgets</h1>
+<p class="subtitle">Set monthly limits and get alerted at 80% and 100% spend</p>
+
+{% if alerts %}
+  {% for a in alerts %}
+    <div class="alert-box {{ 'danger' if a.level == 'danger' else '' }}">
+      <span><strong>{{ a.category }}</strong>: ${{ "%.2f"|format(a.spend) }} / ${{ "%.2f"|format(a.limit) }} ({{ a.pct }}%)</span>
+      <span>{{ 'Over budget!' if a.level == 'danger' else 'Approaching limit' }}</span>
+    </div>
+  {% endfor %}
+{% endif %}
+
+<div class="panel-grid">
+  <div class="panel">
+    <h2>Set a Budget</h2>
+    <form method="POST">
+      <div class="form-group">
+        <label>Category</label>
+        <select name="category" required>
+          {% for c in categories %}
+          <option value="{{ c }}">{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Monthly Limit ($)</label>
+        <input type="number" step="0.01" min="0.01" name="monthly_limit" required>
+      </div>
+      <button class="btn" type="submit">Save Budget</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h2>Your Budgets</h2>
+    {% if budgets %}
+    <table>
+      <thead><tr><th>Category</th><th>Monthly Limit</th><th></th></tr></thead>
+      <tbody>
+        {% for b in budgets %}
+        <tr>
+          <td><span class="tag">{{ b.category }}</span></td>
+          <td class="amount">${{ "%.2f"|format(b.monthly_limit) }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('delete_budget', budget_id=b.id) }}" onsubmit="return confirm('Remove this budget?');">
+              <button class="btn btn-danger" style="padding:4px 10px;font-size:0.78rem;" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">No budgets set yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

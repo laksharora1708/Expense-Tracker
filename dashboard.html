@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<h1>Dashboard</h1>
+<p class="subtitle">Ledger overview for {{ current_user.username }}</p>
+
+{% if alerts %}
+  {% for a in alerts %}
+    <div class="alert-box {{ 'danger' if a.level == 'danger' else '' }}">
+      <span><strong>{{ a.category }}</strong> budget: ${{ "%.2f"|format(a.spend) }} of ${{ "%.2f"|format(a.limit) }} spent this month ({{ a.pct }}%)</span>
+      <span>{{ 'Over budget!' if a.level == 'danger' else 'Approaching limit' }}</span>
+    </div>
+  {% endfor %}
+{% endif %}
+
+<div class="stub-row">
+  <div class="stub">
+    <div class="stub-label">This Month</div>
+    <div class="stub-value">${{ "%.2f"|format(this_month_total) }}</div>
+  </div>
+  <div class="stub">
+    <div class="stub-label">All-Time Total</div>
+    <div class="stub-value">${{ "%.2f"|format(total_all_time) }}</div>
+  </div>
+  <div class="stub">
+    <div class="stub-label">Transactions</div>
+    <div class="stub-value">{{ expense_count }}</div>
+  </div>
+  <div class="stub">
+    <div class="stub-label">Predicted Next Month</div>
+    {% if prediction.predicted_amount is not none %}
+      <div class="stub-value brass">${{ "%.2f"|format(prediction.predicted_amount) }}</div>
+      <div class="stub-sub">{{ prediction.trend|capitalize }} trend · {{ prediction.method.replace('_',' ') }}</div>
+    {% else %}
+      <div class="stub-value brass">—</div>
+      <div class="stub-sub">Add expenses to see a forecast</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel-grid">
+  <div class="panel">
+    <div class="section-head"><h2>By Category</h2></div>
+    <div id="pie-chart" class="chart-box"></div>
+  </div>
+  <div class="panel">
+    <div class="section-head"><h2>Monthly Trend</h2></div>
+    <div id="line-chart" class="chart-box"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="section-head">
+    <h2>Recent Transactions</h2>
+    <a href="{{ url_for('expenses_list') }}" class="btn btn-ghost">View All</a>
+  </div>
+  {% if recent_expenses %}
+  <table>
+    <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead>
+    <tbody>
+      {% for e in recent_expenses %}
+      <tr>
+        <td class="mono">{{ e.date }}</td>
+        <td><span class="tag">{{ e.category }}</span></td>
+        <td>{{ e.description or "—" }}</td>
+        <td class="amount">${{ "%.2f"|format(e.amount) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">No transactions yet. <a href="{{ url_for('add_expense') }}">Add your first expense</a>.</div>
+  {% endif %}
+</div>
+
+<script>
+const darkLayout = {
+  paper_bgcolor: 'transparent',
+  plot_bgcolor: 'transparent',
+  font: { color: '#ece6d6', family: 'IBM Plex Sans' },
+  colorway: ['#b9862f', '#6f9c76', '#c85c4d', '#8aa9ad', '#d9a648', '#5b7a7e']
+};
+const pieData = {{ pie_json | safe }};
+Plotly.newPlot('pie-chart', pieData.data, Object.assign({}, pieData.layout, darkLayout), {responsive: true, displayModeBar: false});
+
+const lineData = {{ line_json | safe }};
+Plotly.newPlot('line-chart', lineData.data, Object.assign({}, lineData.layout, darkLayout), {responsive: true, displayModeBar: false});
+</script>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+
+<div class="section-head">
+  <div>
+    <h1>Reports</h1>
+    <p class="subtitle">Monthly analytics and expense forecast</p>
+  </div>
+  <div class="btn-row">
+    <a href="{{ url_for('export_pdf') }}" class="btn btn-ghost">Export PDF</a>
+    <a href="{{ url_for('export_excel') }}" class="btn btn-ghost">Export Excel</a>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Next Month Forecast</h2>
+  {% if prediction.predicted_amount is not none %}
+    <p style="font-family: var(--font-mono); font-size:1.6rem; color: var(--brass-bright); margin: 6px 0;">
+      ${{ "%.2f"|format(prediction.predicted_amount) }}
+    </p>
+    <p class="subtitle" style="margin:0;">
+      Trend: <strong>{{ prediction.trend|capitalize }}</strong> ·
+      Method: {{ 'linear regression over monthly totals' if prediction.method == 'linear_regression' else 'trailing average (need 3+ months for a trend fit)' }}
+    </p>
+  {% else %}
+    <p class="empty-state">Add some expenses to generate a forecast.</p>
+  {% endif %}
+</div>
+
+<div class="panel-grid">
+  <div class="panel">
+    <h2>Category Totals</h2>
+    <div id="bar-chart" class="chart-box"></div>
+  </div>
+  <div class="panel">
+    <h2>Monthly Totals</h2>
+    <div id="line-chart" class="chart-box"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Category Breakdown</h2>
+  {% if cat_totals %}
+  <table>
+    <thead><tr><th>Category</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for cat, amt in cat_totals.items() %}
+      <tr><td><span class="tag">{{ cat }}</span></td><td class="amount">${{ "%.2f"|format(amt) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">No data yet.</div>
+  {% endif %}
+</div>
+
+<script>
+const darkLayout = {
+  paper_bgcolor: 'transparent',
+  plot_bgcolor: 'transparent',
+  font: { color: '#ece6d6', family: 'IBM Plex Sans' },
+  colorway: ['#b9862f', '#6f9c76', '#c85c4d', '#8aa9ad', '#d9a648', '#5b7a7e']
+};
+const barData = {{ bar_json | safe }};
+Plotly.newPlot('bar-chart', barData.data, Object.assign({}, barData.layout, darkLayout), {responsive: true, displayModeBar: false});
+
+const lineData = {{ line_json | safe }};
+Plotly.newPlot('line-chart', lineData.data, Object.assign({}, lineData.layout, darkLayout), {responsive: true, displayModeBar: false});
+</script>
+{% endblock %}
